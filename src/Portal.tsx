@@ -843,7 +843,11 @@ export function Portal({
         set(undefined);
         open(undefined);
         pick("");
-        fail("Session unavailable. Sign in again to continue.");
+        fail(
+          authClient
+            ? "Sign in below with your staff account to access Donations, Articles, Traffic, and Activity."
+            : "Session unavailable. Sign in again to continue.",
+        );
       }
     }
     async function auth() {
@@ -864,12 +868,14 @@ export function Portal({
     };
     const timer = setInterval(check, 300000);
     window.addEventListener("accesslost", lost);
+    window.addEventListener("neon-auth-changed", auth);
     document.addEventListener("visibilitychange", check);
     window.addEventListener("pageshow", check);
     return () => {
       active = false;
       clearInterval(timer);
       window.removeEventListener("accesslost", lost);
+      window.removeEventListener("neon-auth-changed", auth);
       document.removeEventListener("visibilitychange", check);
       window.removeEventListener("pageshow", check);
     };
@@ -927,11 +933,22 @@ export function Portal({
         {session && (
           <div>
             {session.email}
-            {!demo && (
-              <a href="/cdn-cgi/access/logout">
-                Sign out <LogOut size={16} />
-              </a>
-            )}
+            {!demo &&
+              (authClient ? (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await authClient?.signOut();
+                    window.dispatchEvent(new window.Event("neon-auth-changed"));
+                  }}
+                >
+                  Sign out <LogOut size={16} />
+                </button>
+              ) : (
+                <a href="/cdn-cgi/access/logout">
+                  Sign out <LogOut size={16} />
+                </a>
+              ))}
           </div>
         )}
       </header>

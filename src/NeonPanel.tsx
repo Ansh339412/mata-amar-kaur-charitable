@@ -976,6 +976,7 @@ function NeonAuthAndAi() {
             })
           : await authClient.signIn.email({ email, password });
       if (res.error) setAuthMsg(res.error.message || "Auth failed");
+      else window.dispatchEvent(new window.Event("neon-auth-changed"));
     } catch (e: unknown) {
       setAuthMsg(e instanceof Error ? e.message : "Auth failed");
     } finally {
@@ -1042,7 +1043,10 @@ function NeonAuthAndAi() {
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => authClient?.signOut()}
+                onClick={async () => {
+                  await authClient?.signOut();
+                  window.dispatchEvent(new window.Event("neon-auth-changed"));
+                }}
               >
                 <LogOut size={16} /> Sign out
               </button>
