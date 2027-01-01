@@ -1,0 +1,20 @@
+-- Run after 010, with two distinct non-owner logins. Replaces runtime grants, not data.
+begin;
+revoke all on trust_manager,changes,trust_articles,gifts,refund_log,checkout_intents,staff_events,transfers,transfer_history from dhanoa_app;
+revoke usage on sequence trust_articles_id_seq,changes_id_seq,staff_events_id_seq from dhanoa_app;
+grant usage on schema public to dhanoa_app,dhanoa_staff;
+grant select,insert,update on request_buckets to dhanoa_app,dhanoa_staff;
+grant select,insert,update,delete on readers to dhanoa_app;
+grant insert on messages to dhanoa_app;
+grant usage on sequence readers_id_seq,messages_id_seq to dhanoa_app;
+grant select,insert,update on page_visits to dhanoa_app;
+grant execute on function public.report_transfer(text,text,int,date,text,text,text) to dhanoa_app;
+grant select on trust_manager,page_visits,transfers,transfer_history,changes to dhanoa_staff;
+grant select,insert,update on trust_articles to dhanoa_staff;
+grant insert on changes,staff_events to dhanoa_staff;
+grant insert(transfer_id,stage,actor,action) on transfer_history to dhanoa_staff;
+grant usage on sequence trust_articles_id_seq,changes_id_seq,staff_events_id_seq,transfer_history_seq_seq to dhanoa_staff;
+grant execute on function public.decide_transfer(text,text,uuid,text,text,int,date,text) to dhanoa_staff;
+create or replace view public.public_articles as select * from public.trust_articles where published_at<=now();
+grant select on public.public_articles to dhanoa_app;
+commit;

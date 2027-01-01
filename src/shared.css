@@ -1,0 +1,56 @@
+:root {
+  --forest: #103d33;
+  --ochre: #ffc878;
+  --paper: #faf9f4;
+  --ink: #103d33;
+  --lime: #ffc878;
+  scroll-padding-top: 6rem;
+}
+:focus-visible {
+  outline: 3px solid #103d33 !important;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px #fff !important;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+button,
+select,
+.pill,
+.pop a {
+  min-height: 44px;
+}
+button:disabled {
+  cursor: default;
+}
+button,
+a,
+input,
+textarea,
+select {
+  touch-action: manipulation;
+}
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+[aria-current="page"] {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
