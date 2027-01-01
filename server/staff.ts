@@ -13,12 +13,19 @@ export function respond(data: object, status = 200) {
     },
   });
 }
+function validOrigin(req: Request, env: { SITE_URL?: string }) {
+  const reqOrigin = req.headers.get("Origin");
+  if (!reqOrigin) return false;
+  const selfOrigin = new URL(req.url).origin;
+  const siteOrigin = (env.SITE_URL || "").replace(/\/$/, "");
+  return reqOrigin === selfOrigin || (!!siteOrigin && reqOrigin === siteOrigin);
+}
 export async function staff(
   request: Request,
   email: string,
   db: Query,
   mode: string,
-  env: Settings = {},
+  env: Settings & { SITE_URL?: string } = {},
 ) {
   const [person] = await db(
     "select email from trust_manager where email=$1 and enabled",
@@ -70,8 +77,12 @@ export async function staff(
   }
   if (op === "delete" && request.method === "POST") {
     if (
-      request.headers.get("Origin") !== new URL(request.url).origin ||
-      request.headers.get("content-type")?.split(";")[0] !== "application/json"
+      !validOrigin(request, env) ||
+      request.headers
+        .get("content-type")
+        ?.split(";")[0]
+        ?.trim()
+        .toLowerCase() !== "application/json"
     )
       return respond({ error: "Invalid origin or format." }, 403);
     const rawDel = await bodyText(request, 4096);
@@ -97,8 +108,9 @@ export async function staff(
   if (op !== "save" || request.method !== "POST")
     return respond({ error: "Access denied." }, 403);
   if (
-    request.headers.get("Origin") !== new URL(request.url).origin ||
-    request.headers.get("content-type")?.split(";")[0] !== "application/json"
+    !validOrigin(request, env) ||
+    request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !==
+      "application/json"
   )
     return respond({ error: "Invalid origin or format." }, 403);
   if (await limited(db, "publish:" + email, 100))

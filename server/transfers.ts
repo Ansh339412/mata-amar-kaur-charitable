@@ -5,17 +5,25 @@ const reply = (result: object, status = 200) =>
     status,
     headers: { "Cache-Control": "private, no-store" },
   });
+function validOrigin(req: Request, env: { SITE_URL?: string }) {
+  const reqOrigin = req.headers.get("Origin");
+  if (!reqOrigin) return false;
+  const selfOrigin = new URL(req.url).origin;
+  const siteOrigin = (env.SITE_URL || "").replace(/\/$/, "");
+  return reqOrigin === selfOrigin || (!!siteOrigin && reqOrigin === siteOrigin);
+}
 export async function finance(
   req: Request,
   db: Query,
   actor: string,
   stage: string,
-  env: Settings,
+  env: Settings & { SITE_URL?: string },
 ) {
   if (
     req.method !== "POST" ||
-    req.headers.get("Origin") !== new URL(req.url).origin ||
-    req.headers.get("Content-Type")?.split(";")[0] !== "application/json" ||
+    !validOrigin(req, env) ||
+    req.headers.get("Content-Type")?.split(";")[0]?.trim().toLowerCase() !==
+      "application/json" ||
     !["production", "preview"].includes(stage)
   )
     return reply({ error: "Access denied." }, 403);
