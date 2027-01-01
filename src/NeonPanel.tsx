@@ -21,7 +21,12 @@ import {
   Trash2,
   Users,
 } from "lucide-react";
-import { authClient, neonFunctionUrl, realtimeClient } from "./neonClient";
+import {
+  authClient,
+  clearAuthTokenCache,
+  neonFunctionUrl,
+  realtimeClient,
+} from "./neonClient";
 
 type LiveArticle = {
   id: number;
@@ -976,7 +981,10 @@ function NeonAuthAndAi() {
             })
           : await authClient.signIn.email({ email, password });
       if (res.error) setAuthMsg(res.error.message || "Auth failed");
-      else window.dispatchEvent(new window.Event("neon-auth-changed"));
+      else {
+        clearAuthTokenCache();
+        window.dispatchEvent(new window.Event("neon-auth-changed"));
+      }
     } catch (e: unknown) {
       setAuthMsg(e instanceof Error ? e.message : "Auth failed");
     } finally {
@@ -1044,6 +1052,7 @@ function NeonAuthAndAi() {
                 type="button"
                 disabled={busy}
                 onClick={async () => {
+                  clearAuthTokenCache();
                   await authClient?.signOut();
                   window.dispatchEvent(new window.Event("neon-auth-changed"));
                 }}

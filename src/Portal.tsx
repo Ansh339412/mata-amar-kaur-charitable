@@ -1,6 +1,11 @@
 import { Traffic, type TrafficReport } from "./Records";
 import { NeonPanel } from "./NeonPanel";
-import { authClient, neonFunctionUrl } from "./neonClient";
+import {
+  authClient,
+  clearAuthTokenCache,
+  getAuthToken,
+  neonFunctionUrl,
+} from "./neonClient";
 import { useEffect, useState, useRef } from "react";
 import {
   ArrowLeft,
@@ -91,13 +96,9 @@ export const service: Api = async (op, params = {}, body) => {
     ? { "Content-Type": "application/json" }
     : {};
   if (authClient) {
-    try {
-      const tok = await authClient.token();
-      if (tok.data?.token) {
-        headers.Authorization = `Bearer ${tok.data.token}`;
-      }
-    } catch {
-      // unauthenticated; backend returns 401
+    const jwt = await getAuthToken();
+    if (jwt) {
+      headers.Authorization = `Bearer ${jwt}`;
     }
   }
   const r = await fetch(
@@ -838,7 +839,8 @@ export function Portal({
       who = "";
     function lost() {
       if (active) {
-        active = false;
+        who = "";
+        clearAuthTokenCache();
         login(undefined);
         set(undefined);
         open(undefined);
@@ -857,6 +859,7 @@ export function Portal({
         if (!active) return;
         if (!r.email || (who && who !== r.email)) return lost();
         who = r.email;
+        fail("");
         login(r);
       } catch {
         lost();
