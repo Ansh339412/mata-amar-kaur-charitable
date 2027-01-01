@@ -1,30 +1,86 @@
-# Dhanoa Welfare and Staff Manager · v10
+# Mata Amar Kaur Charitable Society (Regd.)
 
-Private release candidate based on commit 64e4c0a and the 1 January 2027 release review. The original tree and its history are preserved. No live service was provisioned. Publication is on hold until the register and hosted tests are complete.
+Official web platform and administrative operations portal for **Mata Amar Kaur Charitable Society (Regd.)** — a registered charitable organisation supporting government schools, underprivileged students, tree plantation, healthcare, disaster aid, and family welfare across India.
 
-## Run and inspect
+---
 
-Use Node 24. Install with `npm ci`, then run `npm run verify`. Run `npm run dev` for public layout development. The Vite development server alone does not provide Functions or private sign-in. A hosted build requires explicit stage settings. Generate local preview files by running `npm run build` with no stage. Open preview/Dhanoa-Welfare.html and preview/Staff-Demo.html for offline review. These files are self-contained, use illustrations, sample publications and simulated private records, and reset on refresh. Keep them out of dist. No sample records belong in hosted databases.
+## Key Features
 
-## Architecture and workflow map
+### Public Platform
+- **Organisation & Programmes**: Dedicated pages for Mission & Vision, Objectives, School Support, Student Assistance, Tree Plantation, Relief & Family Aid, Leadership & Office Bearers, and News/Blog updates.
+- **Bank-Transfer Donations**: Transparent bank account details (`GET /api/bank`) and a donor transfer-reference submission workflow (`POST /api/transfer`) without third-party payment gateway intermediaries.
+- **Contact & Newsletter**: Contact form with international phone-code support (`+91` default) and embedded map, plus newsletter subscription with double opt-in confirmation and unsubscribe links powered by **Brevo**.
+- **FuseAI Assistant**: Grounded RAG knowledge engine (`POST /api/ai/chat`) with hybrid retrieval, source citations, and page navigation over public site content and published articles — strictly isolated from private donor and admin records.
 
-| Surface | Implementation | Data and access |
-|---|---|---|
-| Public | React 19, TypeScript, Tailwind, Vite, Lucide, src/main.tsx, Front.tsx, ui.tsx and arrival.tsx | Prerendered public pages with browser interactions. src/data.ts and pages.txt hold the office and programme copy. |
-| Donations | src/Giving.tsx, functions/api/bank.ts and [action].ts, server/bank.ts | GET /api/bank returns only approved public fields. POST /api/transfer accepts a reference when enabled. No online money movement or public receipt lookup. |
-| Content | src/Journal.tsx, server/seo.ts, Functions /api/articles, /api/cover, /news/:slug, /blog/:slug | Published revision through the public_articles view. Search, pagination, per-article metadata and sitemap. |
-| Contact and readership | forms.tsx and POST actions contact, subscribe, confirm, unsubscribe | Neon messages and readers. Resend sends subscription confirmations. scripts/newsletter.mjs is a separate operator tool. No automatic donation email. |
-| Analytics | arrival.tsx and POST /api/visit | Optional aggregates in page_visits. A rotating browser identifier estimates visitors. No financial or form content in traffic statistics. |
-| Manager | /manage/ and /manage/api, server/identity.ts, staff.ts, transfers.ts, src/Portal.tsx and Records.tsx | One enabled trust_manager behind Cloudflare Access. GET session, articles and traffic. POST save and finance. Reads of private financial details also use POST bodies. |
-| Operations | Cloudflare Pages dist, Pages Functions, public/_routes.json, /api/health, /sitemap.xml and /robots.txt | Stage-specific Neon PostgreSQL branches, REST SQL driver, two service logins, no additional staff roles. |
+### Staff & Operations Portal (`/manage/`)
+- **Protected Access**: Authenticated staff dashboard backed by **Neon Auth** and server-side role verification.
+- **Donation Verification**: Review donor-submitted bank transfer references, inspect details, and record verification or rejection statuses.
+- **Content & Newsletter Manager**: Full CRUD for news/blog articles, custom branded newsletter campaign builder, and automatic welcome-email settings.
+- **Contact Inbox**: Real-time unread notification badge and full message viewer for donor and visitor inquiries.
+- **AI Knowledge Control Centre**: Monitor indexed sources, sync runs, retrieval health, and trigger incremental re-indexing.
 
-The homepage links to /work, /schools, /students, /trees, /relief and /contact. About and participation include /about, /trust, /operators, /board, /members, /branches, /overseas, /objectives, /mission, /plans, /equipment, /partners, /involved, /supporters and /visit. Updates include /news, /blog, /gallery, /photos, /archive and /camps. /giving, /transfer-help, /privacy, /terms, /cookies, /confirm and /unsubscribe complete the public routes. Unknown pages have a dedicated 404.
+---
 
-## Review materials
+## Tech Stack
 
-- PRE_LAUNCH_PLACEHOLDER_REGISTER.md tracks approvals and missing information.
-- DONATION_WORKFLOW.md explains every supported decision.
-- SECURITY_REVIEW.md records threats, safeguards and residual risks.
-- DATABASE_MIGRATION_GUIDE.md and ROLLBACK_AND_RECOVERY.md cover access and recovery.
-- DEPLOYMENT_GUIDE.md and TESTING_REPORT.md distinguish local checks from hosted acceptance.
-- CHANGELOG.md and CHANGED_FILES.txt document changes. The archive includes history/dhanoa.bundle. Use git clone history/dhanoa.bundle restored to inspect the commits in another directory.
+- **Frontend**: React 19, TypeScript, Tailwind CSS v4, Vite, Lucide Icons
+- **Backend API**: Hono (Node.js / Render via `neon-api/server.ts`, plus Cloudflare Pages Functions in `functions/`)
+- **Database & Auth**: Neon PostgreSQL (`@neondatabase/serverless`, `pg`), Neon Auth (`@neon/auth`), Neon Realtime (`@neon/realtime`)
+- **Email**: Brevo (`server/email.ts`)
+- **Deployment**: Configured for **Vercel** (`vercel.json`) + **Render** (`render.yaml`) as well as Cloudflare Pages (`wrangler.jsonc`)
+
+---
+
+## Getting Started
+
+### Prerequisites
+- Node.js `22+` (or `24`)
+- A Neon PostgreSQL database and `.env.local` configured from `.env.example`
+
+### Installation & Local Development
+
+```bash
+npm ci
+cp .env.example .env.local
+```
+
+Fill in the required environment variables in `.env.local` (Neon `DATABASE_URL`, Neon Auth credentials, `BREVO_API_KEY`, etc.), then run:
+
+```bash
+# Start the Vite frontend dev server
+npm run dev
+
+# Start the Hono API server (in a separate terminal)
+npm run start:render
+```
+
+### Build & Verification
+
+```bash
+# Typecheck, lint, unit/access tests, production build, security scan, and edge bundle check
+npm run verify
+
+# Evaluate the FuseAI knowledge engine
+npm run test:ai
+```
+
+---
+
+## Project Structure
+
+```text
+├── src/            # Public frontend & admin portal React components
+├── manage/         # Admin dashboard entry (/manage/)
+├── server/         # Shared backend modules (DB, auth, email, knowledge engine, SEO)
+├── neon-api/       # Hono API server for Render / Node.js deployment
+├── functions/      # Cloudflare Pages Functions handlers
+├── postgres/       # SQL schemas, migrations, and seed files
+├── public/         # Static assets, fonts, images, and routing config
+├── scripts/        # Verification, AI evaluation, seeding, and preview scripts
+├── vercel.json     # Vercel frontend & API proxy configuration
+└── render.yaml     # Render backend web service configuration
+```
+
+---
+
+Designed & Developed by Anshpreet Singh
