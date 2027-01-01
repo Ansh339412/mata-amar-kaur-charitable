@@ -5,6 +5,18 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "https://dhanoa-welfare-api.onrender.com/api/$1"
+    },
+    {
+      "source": "/manage/api",
+      "destination": "https://dhanoa-welfare-api.onrender.com/manage/api"
+    },
+    {
+      "source": "/manage/api/(.*)",
+      "destination": "https://dhanoa-welfare-api.onrender.com/manage/api/$1"
+    },
     { "source": "/manage", "destination": "/manage/index.html" },
     { "source": "/manage/(.*)", "destination": "/manage/index.html" },
     { "source": "/((?!assets/|api/|manage/|.*\\..*).*)", "destination": "/index.html" }
