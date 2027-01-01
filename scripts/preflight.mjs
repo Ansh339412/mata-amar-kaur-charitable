@@ -1,7 +1,19 @@
 import assert from "node:assert/strict";
 const e = process.env,
   stage = e.RELEASE_STAGE;
-if (Object.keys(e).some((k) => k.startsWith("VITE_")))
+const allowedVite = new Set([
+  "VITE_NEON_AUTH_URL",
+  "VITE_NEON_REALTIME_URL",
+  "VITE_NEON_FUNCTION_URL",
+]);
+if (
+  Object.keys(e).some(
+    (k) =>
+      k.startsWith("VITE_") &&
+      !allowedVite.has(k) &&
+      !k.startsWith("VITE_VERCEL_"),
+  )
+)
   throw Error("Unexpected public build variable");
 if (!stage && !e.CF_PAGES) {
   console.log("Local build. No indexing.");
