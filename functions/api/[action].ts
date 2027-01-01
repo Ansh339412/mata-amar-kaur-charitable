@@ -51,7 +51,9 @@ export async function handle(
   query: Query,
 ) {
   const origin = new URL(request.url).origin;
-  if (env.SITE_URL !== origin) return reply("Invalid origin.", 403);
+  const siteOrigin = (env.SITE_URL || "").replace(/\/$/, "");
+  const allowedOrigins = new Set([origin, ...(siteOrigin ? [siteOrigin] : [])]);
+  const reqOrigin = request.headers.get("Origin");
   const unavailable = () =>
     reply("This service is currently unavailable. Nothing was submitted.", 503);
   if (
@@ -67,8 +69,10 @@ export async function handle(
     return reply("Unknown endpoint.", 404);
   if (request.method !== "POST") return reply("POST required.", 405);
   if (
-    request.headers.get("Origin") !== origin ||
-    request.headers.get("content-type")?.split(";")[0] !== "application/json"
+    !reqOrigin ||
+    !allowedOrigins.has(reqOrigin) ||
+    request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !==
+      "application/json"
   )
     return reply("Invalid request.", 403);
   if (Number(request.headers.get("content-length")) > 32768)
@@ -77,7 +81,10 @@ export async function handle(
     const raw = await bodyText(request, 32768);
     if (raw === null) return reply("Too large.", 413);
     {
-      const ip = request.headers.get("CF-Connecting-IP") || "local";
+      const ip =
+        request.headers.get("CF-Connecting-IP") ||
+        request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+        "local";
       const bucket = await crypto.subtle.digest(
         "SHA-256",
         encode(a + ":" + ip),
