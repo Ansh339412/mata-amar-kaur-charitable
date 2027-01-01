@@ -6,6 +6,14 @@
   "trailingSlash": false,
   "rewrites": [
     {
+      "source": "/api/ai/(.*)",
+      "destination": "https://dhanoa-welfare-api.onrender.com/ai/$1"
+    },
+    {
+      "source": "/api/health",
+      "destination": "https://dhanoa-welfare-api.onrender.com/health"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "https://dhanoa-welfare-api.onrender.com/api/$1"
     },
